@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jacob Hoang · AI Portfolio Assistant</title>
+  <meta name="description" content="Chat with an AI that introduces Jacob Hoang—Product/Industrial Designer. Ask about roles, projects, skills, and fit."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg: #0b0f14;
+      --panel: #0f141b;
+      --panel-2:#121925;
+      --text: #e6edf3;
+      --muted:#98a2b3;
+      --brand:#8b5cf6; /* violet-500 */
+      --brand-2:#22d3ee; /* cyan-400 */
+      --success:#10b981;
+      --danger:#ef4444;
+      --ring: rgba(139,92,246,.35);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background: radial-gradient(1200px 600px at 80% -10%, rgba(34,211,238,.15), transparent 60%),
+                                 radial-gradient(800px 400px at -10% 20%, rgba(139,92,246,.15), transparent 60%),
+                                 var(--bg);
+      color:var(--text); font-family:Inter,system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji"; 
+      display:flex; flex-direction:column; min-height:100vh;
+    }
+    header{
+      position:sticky; top:0; z-index:50; backdrop-filter:saturate(140%) blur(10px);
+      background:linear-gradient(180deg, rgba(15,20,27,.85), rgba(15,20,27,.65));
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .wrap{max-width:1000px; margin:0 auto; padding:14px 16px}
+    .brand{display:flex; gap:12px; align-items:center}
+    .avatar{width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg,var(--brand),var(--brand-2)); display:grid; place-items:center; font-weight:800}
+    .brand h1{font-size:16px; margin:0}
+    .brand p{margin:0; color:var(--muted); font-size:12px}
+
+    .container{flex:1; display:grid; place-items:center; padding:24px 16px}
+    .panel{
+      width:100%; max-width:980px; min-height:60vh; display:grid; grid-template-rows:auto 1fr auto; 
+      background:linear-gradient(180deg, var(--panel), var(--panel-2)); border:1px solid rgba(255,255,255,.06);
+      border-radius:18px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.35);
+    }
+
+    .intro{padding:28px 24px; border-bottom:1px solid rgba(255,255,255,.06);}
+    .intro h2{margin:0 0 6px; font-size:20px}
+    .intro p{margin:0; color:var(--muted)}
+
+    .suggestions{padding:12px 20px; display:flex; flex-wrap:wrap; gap:10px; border-bottom:1px solid rgba(255,255,255,.06)}
+    .chip{padding:8px 12px; border-radius:999px; background:rgba(139,92,246,.12); color:#dcd1ff; border:1px solid rgba(139,92,246,.35); cursor:pointer; transition:transform .08s ease, background .2s ease}
+    .chip:hover{transform:translateY(-1px); background:rgba(139,92,246,.18)}
+
+    .chat{padding:20px; overflow:auto; display:flex; flex-direction:column; gap:14px}
+    .msg{max-width:78%; padding:12px 14px; border-radius:14px; line-height:1.35; animation:pop .15s ease-out both}
+    .msg.user{align-self:flex-end; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12)}
+    .msg.bot{align-self:flex-start; background:rgba(15, 23, 42, .7); border:1px solid rgba(139,92,246,.25)}
+    .msg.bot .tag{display:inline-block; padding:2px 8px; border:1px solid rgba(34,211,238,.35); color:#c0fbff; background:rgba(34,211,238,.1); border-radius:999px; font-size:11px; margin-bottom:8px}
+    .msg a{color:#c0fbff; text-decoration:none; border-bottom:1px dashed rgba(34,211,238,.45)}
+    .msg a:hover{opacity:.85}
+
+    @keyframes pop{from{transform:scale(.98); opacity:0} to{transform:scale(1); opacity:1}}
+
+    .composer{display:flex; align-items:center; gap:12px; padding:16px; border-top:1px solid rgba(255,255,255,.06); background:rgba(18,25,37,.75)}
+    .composer input{flex:1; padding:14px 14px; background:#0b1220; border:1px solid rgba(139,92,246,.25); color:var(--text); border-radius:14px; outline:none; transition: box-shadow .15s ease, border-color .15s ease}
+    .composer input:focus{box-shadow:0 0 0 6px var(--ring); border-color:var(--brand)}
+    .btn{padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.1); background:linear-gradient(135deg,var(--brand),var(--brand-2)); color:white; font-weight:600; cursor:pointer; transition:transform .08s ease}
+    .btn:active{transform:translateY(1px)}
+
+    .typing{display:none; align-items:center; gap:8px; color:var(--muted); font-size:13px; padding:0 20px 12px}
+    .dot{width:6px; height:6px; border-radius:999px; background:var(--muted); opacity:.6; animation:blink 1s infinite}
+    .dot:nth-child(2){animation-delay:.2s}
+    .dot:nth-child(3){animation-delay:.4s}
+    @keyframes blink{0%,80%{opacity:.25; transform:translateY(0)} 40%{opacity:1; transform:translateY(-2px)}}
+
+    footer{padding:18px 0; text-align:center; color:var(--muted); font-size:12px}
+
+    @media (max-width:700px){
+      .msg{max-width:92%}
+      .intro{padding:20px}
+      .suggestions{padding:10px}
+      .chat{padding:14px}
+      .composer{padding:12px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">
+        <div class="avatar">JH</div>
+        <div>
+          <h1>Jacob Hoang · Product / Industrial Designer</h1>
+          <p>Chat with my AI assistant to learn about my work, projects, and fit.</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <div class="intro">
+        <h2>Hey, I’m Jacob’s AI Assistant 👋</h2>
+        <p>Ask me anything about Jacob—roles he’s targeting, skills, key projects, or why he’s a fit for your team.</p>
+      </div>
+
+      <div class="suggestions" id="suggestions"></div>
+
+      <div class="chat" id="chat"></div>
+
+      <div class="typing" id="typing"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+
+      <div class="composer">
+        <input id="input" type="text" placeholder="Type your question… (e.g., What roles are you targeting?)"/>
+        <button class="btn" id="send">Send</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      © <span id="y"></span> Jacob Hoang · <a href="mailto:jacobhoang.design@gmail.com" style="color:#c0fbff">Email</a> · <a href="https://www.jacobhoang.com" target="_blank" rel="noreferrer" style="color:#c0fbff">Portfolio</a>
+    </div>
+  </footer>
+
+  <script>
+  // --- Editable Profile Data -------------------------------------------------
+  const Profile = {
+    name: "Jacob Hoang",
+    title: "Product / Industrial Designer",
+    email: "jacobhoang.design@gmail.com",
+    phone: "647 966 5008",
+    location: "Toronto, ON",
+    portfolio: "https://www.jacobhoang.com",
+
+    // Target roles & why
+    targets: {
+      roles: ["Product Designer", "UX/UI Designer", "Industrial Designer"],
+      why: "I love shaping end‑to‑end experiences—connecting research, systems thinking, and crisp visual design with hands‑on 3D prototyping when it’s useful."
+    },
+
+    // Skills & tools
+    skills: {
+      design: [
+        "Wireframing", "Information Architecture", "Design Systems",
+        "High‑fidelity Prototyping", "Responsive Design", "Sketching",
+        "3D Modeling", "3D Scanning", "Illustration"
+      ],
+      research: [
+        "User Interviews", "Heuristic Evaluations", "Flow Mapping",
+        "Personas", "Usability Testing", "Storyboarding", "Journey Mapping"
+      ],
+      tools: [
+        "Figma", "FigJam", "Miro", "Adobe CC", "Blender", "SolidWorks",
+        "Fusion 360", "KeyShot", "Procreate", "Microsoft Office"
+      ]
+    },
+
+    // Experience highlights (concise, conversational)
+    experience: [
+      {
+        company: "TuxMat",
+        role: "Industrial Designer",
+        period: "Apr 2024 – Present",
+        summary: "Lead 3D scans, CAD, and prototype testing for custom‑fit car liners; researched accessories that opened new revenue streams and streamlined cross‑functional workflows."
+      },
+      {
+        company: "Action Screen",
+        role: "Digital Designer",
+        period: "Aug 2023 – Feb 2024",
+        summary: "Owned an ecommerce redesign and produced 2D/3D assets that better showcased products for customers."
+      },
+      {
+        company: "Tenovos",
+        role: "Product Designer",
+        period: "Jul 2021 – May 2023",
+        summary: "Designed new UI features with high‑fidelity prototypes; ran research and usability testing; evolved UI guidelines and patterns for consistency and speed."
+      },
+      {
+        company: "VTO Group",
+        role: "Digital Product Designer",
+        period: "Oct 2020 – Apr 2021",
+        summary: "Redesigned navigation for an internal CRM; strengthened the design system for accessibility; delivered sitemaps and personas to align dev handoff."
+      }
+    ],
+
+    // Projects & impact (story‑style blurbs)
+    projects: [
+      {
+        name: "Custom‑Fit Automotive Liners",
+        org: "TuxMat",
+        impact: "Shipped scan‑to‑CAD workflows and testing protocols that improved fit quality and accelerated prototyping cadence across multiple vehicle models.",
+        tags: ["3D Scanning", "CAD", "Prototyping"]
+      },
+      {
+        name: "Ecommerce Redesign",
+        org: "Action Screen",
+        impact: "Refreshed the storefront IA and visuals; created product visuals that clarified options and increased buyer confidence.",
+        tags: ["IA", "Visual Design", "3D/2D Assets"]
+      },
+      {
+        name: "Enterprise DAM Feature Work",
+        org: "Tenovos",
+        impact: "Partnered with PM/engineering to prototype and validate new UI features; codified patterns that reduced design‑to‑dev ambiguity.",
+        tags: ["Prototyping", "Design System", "Usability Testing"]
+      },
+      {
+        name: "CRM Navigation Refresh",
+        org: "VTO Group",
+        impact: "Simplified information hierarchy and improved accessibility so sales teams could track and finalize leads more reliably.",
+        tags: ["IA", "Accessibility", "Design System"]
+      }
+    ],
+
+    education: [
+      "B.Des, Industrial Design — OCAD University (2016–2020)",
+      "Exchange Program — Xi’an Jiaotong‑Liverpool University (2019)"
+    ],
+
+    volunteering: [
+      "Design Judging Panelist — Western Founder Network (Mar 2024)"
+    ]
+  };
+
+  // --- Suggested questions ---------------------------------------------------
+  const SUGGESTED = [
+    "What roles are you targeting and why?",
+    "What are your strongest skills?",
+    "Tell me about a key project and its impact.",
+    "Why are you a good fit for a SaaS company?",
+    "Why are you a good fit for an automotive company?",
+    "Can you summarize your experience?",
+    "What’s your design process?",
+    "Where can I see your portfolio?",
+    "What tools do you use daily?"
+  ];
+
+  // --- QA Engine (simple, fast, offline) ------------------------------------
+  function answer(q){
+    const text = q.toLowerCase();
+
+    // Helper builders
+    const bullets = arr => arr.map(i=>`• ${i}`).join('\n');
+    const exp = Profile.experience.map(e=>`— <strong>${e.role}</strong> @ ${e.company} <em>(${e.period})</em> — ${e.summary}`).join('<br/><br/>');
+    const projs = Profile.projects.map(p=>`<strong>${p.name}</strong> · ${p.org}<br/>${p.impact} <span class="tag">${p.tags.join(' · ')}</span>`).join('<br/><br/>');
+
+    // Routing by intent (keyword includes for simplicity)
+    if(text.match(/(role|job|position|target|looking)/)){
+      return `I’m focused on <strong>${Profile.targets.roles.join(', ')}</strong>.<br/><br/>Why: ${Profile.targets.why}`;
+    }
+
+    if(text.match(/(skill|stack|tool|experience|what can you do)/)){
+      return `Here’s a quick snapshot of my skills:<br/><br/>
+      <span class="tag">Design</span><br/>${Profile.skills.design.join(' · ')}<br/><br/>
+      <span class="tag">Research</span><br/>${Profile.skills.research.join(' · ')}<br/><br/>
+      <span class="tag">Tools</span><br/>${Profile.skills.tools.join(' · ')}`;
+    }
+
+    if(text.match(/(project|case study|impact|result|outcome)/)){
+      return `A few representative projects:<br/><br/>${projs}`;
+    }
+
+    if(text.match(/(summarize|summary|overview|experience|background|resume)/)){
+      return `Here’s the quick tour:<br/><br/>${exp}<br/><br/>
+      <span class="tag">Education</span><br/>${Profile.education.join(' · ')}<br/>
+      <span class="tag">Volunteering</span><br/>${Profile.volunteering.join(' · ')}`;
+    }
+
+    if(text.match(/(portfolio|work|website|link)/)){
+      return `You can explore Jacob’s work at <a href="${Profile.portfolio}" target="_blank" rel="noreferrer">${Profile.portfolio}</a>.`;
+    }
+
+    if(text.match(/(process|how do you design|approach)/)){
+      return `My process is lightweight and collaborative: discover → define → prototype → validate → refine. I balance user insights with system constraints and keep artifacts tight so engineering can move quickly.`;
+    }
+
+    // Company‑type fit (captures the last word before company or explicit types)
+    if(text.match(/fit|good fit|why.*fit|why.*hire/)){
+      let type = 'your company';
+      const types = ['saas','automotive','ecommerce','agency','startup','enterprise'];
+      for(const t of types){ if(text.includes(t)) { type = t.charAt(0).toUpperCase()+t.slice(1); break; } }
+      const mapping = {
+        'Saas': `I’ve shipped enterprise UI features and codified patterns at Tenovos, so I’m comfortable in product squads, working from data, and iterating with PM/eng. I keep a strong eye on information architecture and component systems—useful for scalable SaaS surfaces.`,
+        'Automotive': `At TuxMat I led 3D scan→CAD→prototype workflows and researched accessories—hands‑on with manufacturing realities while protecting the user experience. That blend of digital and physical is valuable in automotive.`,
+        'Ecommerce': `I redesigned a storefront at Action Screen and produced product visuals that clarified choices. I care about IA, performance, and clear buying paths—key to conversion.`,
+        'Agency': `I’m adaptable, fast at context‑switching, and comfortable presenting to stakeholders—useful across diverse briefs.`,
+        'Startup': `I move quickly, trim scope, and communicate clearly. I’m happy wearing multiple hats as long as we’re shipping user value.`,
+        'Enterprise': `I’ve worked within complex organizations and appreciate governance, accessibility, and component reuse to keep velocity without chaos.`
+      };
+      return mapping[type] ? mapping[type] : `Here’s why I’m a strong fit for ${type}: I combine product thinking, research, crisp visuals, and systems design—communicating clearly with PM and engineering to ship reliably.`;
+    }
+
+    if(text.match(/(contact|email|phone|reach)/)){
+      return `You can reach Jacob at <a href="mailto:${Profile.email}">${Profile.email}</a> ${Profile.phone ? ' · '+Profile.phone : ''}`;
+    }
+
+    if(text.match(/(education|school|degree)/)){
+      return `${Profile.education.join(' · ')}`;
+    }
+
+    // Friendly small talk
+    if(text.match(/(hello|hi|hey|how are you)/)){
+      return `Hey! I’m an AI guide to Jacob’s work. Try asking “What roles are you targeting and why?”`;
+    }
+
+    // Default fallback
+    return `I might not have that on hand yet, but I’d love to help. Try one of the suggested questions below or ask about <em>roles</em>, <em>skills</em>, <em>projects</em>, <em>experience</em>, or <em>fit for [company type]</em>.`;
+  }
+
+  // --- UI logic --------------------------------------------------------------
+  const chat = document.getElementById('chat');
+  const input = document.getElementById('input');
+  const send = document.getElementById('send');
+  const typing = document.getElementById('typing');
+  const sugg = document.getElementById('suggestions');
+  document.getElementById('y').textContent = new Date().getFullYear();
+
+  function addMsg(text, who='bot'){
+    const div = document.createElement('div');
+    div.className = `msg ${who}`;
+    div.innerHTML = text;
+    chat.appendChild(div);
+    chat.scrollTo({top: chat.scrollHeight, behavior:'smooth'});
+  }
+
+  function setTyping(show){ typing.style.display = show ? 'flex' : 'none'; }
+
+  function handleSend(){
+    const q = input.value.trim();
+    if(!q) return;
+    addMsg(q, 'user');
+    input.value = '';
+    setTyping(true);
+    setTimeout(()=>{ addMsg(answer(q), 'bot'); setTyping(false); }, 420);
+  }
+
+  send.addEventListener('click', handleSend);
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter'){ handleSend(); }});
+
+  // Seed opening message
+  addMsg(`Welcome! Ask me about Jacob’s roles, projects, skills, or why he’s a fit for your team. Try a suggested question below to get started.`);
+
+  // Render suggestion chips
+  SUGGESTED.forEach(q=>{
+    const c=document.createElement('button');
+    c.className='chip'; c.textContent=q; c.addEventListener('click', ()=>{ input.value=q; handleSend(); });
+    sugg.appendChild(c);
+  });
+  </script>
+</body>
+</html>
